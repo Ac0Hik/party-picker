@@ -11,7 +11,7 @@ See [prototype/SPEC.md](prototype/SPEC.md) for the full specification. `prototyp
 
 ## Releasing an update
 
-Bump the version in **both** places so installed apps pick up the change:
+Bump the version in **both** places so installed apps pick up the change (the deploy workflow fails if they differ):
 
 1. `VERSION` in `sw.js` (e.g. `pp-v1.0.1`)
 2. The footer text in `index.html` (e.g. `v1.0.1`)
@@ -19,3 +19,7 @@ Bump the version in **both** places so installed apps pick up the change:
 ## Credits
 
 Developed by ac0hik and Claude.
+
+## Deployment
+
+Every push to `main` deploys through GitHub Actions (`.github/workflows/deploy.yml`). Only the app files are published: `index.html`, `manifest.webmanifest`, `sw.js` and `icons/`. One-time setup: **Settings → Pages → Source: GitHub Actions**.
