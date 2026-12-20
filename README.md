@@ -2,7 +2,7 @@
 
 A party toolkit for phones: multi-touch finger chooser (pick, teams, turn order), coin flip, name wheel, random numbers and dice, and party games. One static HTML file, no backend, works offline once installed.
 
-See [SPEC.md](SPEC.md) for the full specification.
+See [prototype/SPEC.md](prototype/SPEC.md) for the full specification. `prototype/index.html` is the original example the app started from.
 
 ## Install on your phone
 
