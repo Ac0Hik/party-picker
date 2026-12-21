@@ -162,9 +162,19 @@ h2{font-size:24px;font-weight:700;margin-top:14px}
 .bottle .ring{width:min(78vw,300px);aspect-ratio:1;border-radius:50%;border:1px solid var(--line);background:var(--card);display:grid;place-items:center;cursor:pointer}
 #bot{width:21%;transition:transform 3.2s cubic-bezier(.15,.8,.2,1)}
 .note{text-align:center;margin:0;color:var(--mute)}
+.card small em{font-style:normal;color:#ff375f;margin-left:6px}
+.mine{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:0 14px}
+.mine summary{min-height:48px;display:flex;align-items:center;font-weight:600;cursor:pointer}
+.mine .row{padding-bottom:12px}
+.mine ul{list-style:none;margin:0;padding:0}
+.mine li{display:flex;gap:10px;align-items:center;border-top:1px solid var(--line);padding:6px 0}
+.mine li span{flex:1}
+.mine li small{color:var(--acc);font-weight:600;margin-right:4px}
+.mine li button{flex:none;min-height:44px;width:44px;padding:0;font-size:20px}
 </style>
 <section class="view" id="v-games"><div class="wrap">
  <div class="games"><div class="seg" id="glist" role="group" aria-label="Game"></div></div>
+ <label class="chk" id="gspicyrow"><input type="checkbox" id="gspicy"> Spicy 🌶️</label>
  <div id="gbody" class="wrap"></div>
 </div></section>
 
@@ -177,7 +187,7 @@ h2{font-size:24px;font-weight:700;margin-top:14px}
  <button data-v="games"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="5" width="11" height="15" rx="2"/><path d="M9 3h9a2 2 0 012 2v13"/></svg>Games</button>
 </nav>
 <!-- keep the version in sync with VERSION in sw.js -->
-<footer>Developed by ac0hik and Claude · v1.0.1</footer>
+<footer>Developed by ac0hik and Claude · v1.1.0</footer>
 
 <script>
 {
@@ -190,7 +200,8 @@ const calm=()=>matchMedia('(prefers-reduced-motion:reduce)').matches;
 let ac;const ding=(f=660,d=.15)=>{try{ac=ac||new AudioContext();const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;o.type='sine';g.gain.setValueAtTime(.15,ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+d);o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+d)}catch(e){}};
 const store={get(k,d){try{const v=localStorage.getItem('pp-'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('pp-'+k,JSON.stringify(v))}catch(e){}}};
 
-const S=Object.assign({tab:'chooser',mode:'pick',n:1,names:['Alex','Sam','Jordan','Priya','Leo','Maya'],rem:false,h:0,t:0,game:'tod'},store.get('state',{}));
+const S=Object.assign({tab:'chooser',mode:'pick',n:1,names:['Alex','Sam','Jordan','Priya','Leo','Maya'],rem:false,h:0,t:0,game:'tod',spicy:false,custom:{}},store.get('state',{}));
+if(!S.custom||typeof S.custom!=='object')S.custom={};
 const save=()=>store.set('state',S);
 const hints={chooser:'Put fingers on the screen',coin:'Heads or tails',wheel:'Spin for a name',number:'Numbers and dice',games:'Pick a game'};
 
@@ -297,23 +308,42 @@ function start(d){
   mlt:{name:'Most likely to',cards:["Who's most likely to become famous?","Who's most likely to forget their own birthday?","Who's most likely to survive a zombie apocalypse?","Who's most likely to cry at a commercial?","Who's most likely to win a reality show?","Who's most likely to get lost with GPS on?","Who's most likely to adopt ten cats?","Who's most likely to text back in a week?","Who's most likely to start a business?","Who's most likely to laugh at the wrong moment?","Who's most likely to move to another country?","Who's most likely to eat the last slice without asking?","Who's most likely to talk their way out of a ticket?","Who's most likely to be late to their own wedding?","Who's most likely to become a meme?"],note:'Count to three, then everyone points.'},
   bottle:{name:'Spin the bottle'}
  };
- const decks={};const next=(k,sub)=>{const key=k+(sub||'');if(!decks[key]||!decks[key].length)decks[key]=shuffle(sub?G[k][sub]:G[k].cards);return decks[key].pop()};
+ /* spicy decks replace the regular ones while the Spicy box is ticked: flirty, adults-only, nothing explicit */
+ const SP={
+  truth:["Who in this room would you most want to kiss?","What's the most daring thing you've done on a date?","What's your biggest turn-on?","What's the boldest pickup line you've actually used?","Have you ever had a crush on a friend's partner?","What's the most romantic thing you've ever done for someone?","Who was your most awkward kiss with?","What's something you find attractive that most people don't?","Have you ever sent a message to a crush that you instantly regretted?","What's a dating red flag you're guilty of?","Who here would you go on a blind date with?","What's the longest you've gone without kissing anyone?","Have you ever been caught flirting with someone you shouldn't?","Who's your secret celebrity crush?","What's the most attractive thing about the person to your right?"],
+  dare:["Give the person to your left a compliment that makes them blush.","Read out the last flirty message you sent.","Do your most seductive dance for 20 seconds.","Whisper something flirty in the ear of the person to your right.","Send a flirty emoji to the last person you texted.","Hold eye contact with someone the group picks for 30 seconds without laughing.","Serenade someone in the room with a love song.","Let the group write a flirty text and send it to someone they choose from your contacts.","Give someone a slow-motion hug.","Act out asking someone on a date, using the person across from you.","Do your sexiest runway walk across the room.","Call someone the group picks and tell them you miss them.","Kiss the hand of the person on your left.","Do your best pickup line on the person the group chooses.","Let the person to your right give you a new nickname for the rest of the night."],
+  wyr:["Have your crush read your texts, or your search history?","Go on a date with your ex, or with your boss?","Date someone way smarter than you, or way better looking?","Never flirt again, or only flirt with terrible pickup lines?","Have your parents walk in on your date, or your ex join it?","Kiss a stranger, or let your friends pick your next date?","Have a relationship with no texting, or no cuddling?","See your partner's search history, or let them see yours?","Go a year without dating, or only date people your friends choose?","Fall in love at first sight, or be best friends first?","Have your love life be a reality show, or a romantic comedy?","Accidentally like your crush's oldest photo, or send them a text meant for someone else?","Be a great kisser, or a great dancer?","Date someone who's always late, or someone who's always on their phone?","Have your crush hear you sing in the shower, or read your old diary?"],
+  nhie:["Never have I ever kissed someone in this room.","Never have I ever had a crush on a teacher.","Never have I ever gone on a date with someone I met online.","Never have I ever been dumped by text.","Never have I ever kissed on a first date.","Never have I ever dated two people at the same time.","Never have I ever lied to get out of a date.","Never have I ever had a crush on a friend's sibling.","Never have I ever looked up a date online before meeting them.","Never have I ever sent a flirty text to the wrong person.","Never have I ever had feelings for two people at once.","Never have I ever ghosted someone.","Never have I ever had a holiday romance.","Never have I ever written a love letter.","Never have I ever made out in a car."],
+  mlt:["Who's most likely to fall for someone in one night?","Who's most likely to have a secret admirer?","Who's most likely to slide into a celebrity's DMs?","Who's most likely to get back with an ex?","Who's most likely to have the wildest dating story?","Who's most likely to flirt their way out of trouble?","Who's most likely to marry someone they just met?","Who's most likely to have a crush on someone here?","Who's most likely to go on three dates in one week?","Who's most likely to kiss a stranger at midnight?","Who's most likely to write a love song about an ex?","Who's most likely to be the best kisser?","Who's most likely to get caught sneaking out?","Who's most likely to fall in love on vacation?","Who's most likely to have a celebrity hall pass?"]
+ };
+ /* decks: truth, dare, wyr, nhie, mlt. The player's own cards are always mixed in */
+ const pool=d=>[...(S.spicy?SP[d]:d==='truth'||d==='dare'?G.tod[d]:G[d].cards),...(S.custom[d]||[])];
+ const decks={};const next=d=>{if(!decks[d]||!decks[d].length)decks[d]=shuffle(pool(d));return decks[d].pop()};
+ const mine=k=>{const ds=k==='tod'?[['truth','Truth'],['dare','Dare']]:[[k,G[k].name]];let n=0;
+  const items=ds.map(([d,l])=>(S.custom[d]||[]).map((t,i)=>{n++;return`<li><span>${k==='tod'?`<small>${l}</small>`:''}${esc(t)}</span><button class="ghost" data-d="${d}" data-i="${i}" aria-label="Remove card">×</button></li>`}).join('')).join('');
+  return`<details class="mine" id="mine"><summary>Your cards (${n})</summary><div class="row">${k==='tod'?'<select id="mdeck" aria-label="Deck" style="flex:0 0 110px"><option value="truth">Truth</option><option value="dare">Dare</option></select>':''}<input id="mtext" maxlength="200" placeholder="Write your own card" aria-label="New card" enterkeyhint="done"><button id="madd" style="flex:0 0 auto">Add</button></div><ul>${items}</ul></details>`};
+ const redrawMine=()=>{const m=$('mine');if(!m)return;const open=m.open,dv=$('mdeck')?.value;m.outerHTML=mine(S.game);$('mine').open=open;if(dv)$('mdeck').value=dv};
+ const addMine=()=>{const t=$('mtext').value.trim();if(!t)return;const d=S.game==='tod'?$('mdeck').value:S.game;(S.custom[d]=S.custom[d]||[]).push(t);delete decks[d];save();redrawMine();$('mtext').focus()};
+ $('gbody').addEventListener('click',e=>{if(e.target.id==='madd')return addMine();const x=e.target.closest('.mine li button');if(!x)return;S.custom[x.dataset.d].splice(+x.dataset.i,1);delete decks[x.dataset.d];save();redrawMine()});
+ $('gbody').addEventListener('keydown',e=>{if(e.target.id==='mtext'&&e.key==='Enter'){e.preventDefault();addMine()}});
+ $('gspicy').checked=!!S.spicy;
+ $('gspicy').addEventListener('change',e=>{S.spicy=e.target.checked;for(const d in decks)delete decks[d];save();game(S.game)});
  $('glist').innerHTML=Object.entries(G).map(([k,g])=>`<button data-g="${k}" aria-pressed="false">${g.name}</button>`).join('');
  let brot=0;
- const card=(tag,text,note)=>`<div class="card"><small>${esc(tag)}</small><div class="big">${esc(text)}</div>${note?`<p>${esc(note)}</p>`:''}</div>`;
- function game(k){S.game=k;save();document.querySelectorAll('#glist button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.g===k));const b=$('gbody');
-  if(k==='tod'){b.innerHTML=`<div id="gc">${card('Truth or dare','Pick one','Take turns. Skip a dare and you answer a truth instead.')}</div><div class="row"><button id="gt" class="ghost">Truth</button><button id="gd">Dare</button></div>`;
-   $('gt').onclick=()=>{$('gc').innerHTML=card('Truth',next('tod','truth'));buzz(15)};$('gd').onclick=()=>{$('gc').innerHTML=card('Dare',next('tod','dare'));buzz(15)}}
+ const card=(tag,text,note)=>`<div class="card"><small>${esc(tag)}${S.spicy?'<em>Spicy</em>':''}</small><div class="big">${esc(text)}</div>${note?`<p>${esc(note)}</p>`:''}</div>`;
+ function game(k){S.game=k;save();document.querySelectorAll('#glist button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.g===k));const b=$('gbody');$('gspicyrow').style.display=k==='bottle'?'none':'';
+  if(k==='tod'){b.innerHTML=`<div id="gc">${card('Truth or dare','Pick one','Take turns. Skip a dare and you answer a truth instead.')}</div><div class="row"><button id="gt" class="ghost">Truth</button><button id="gd">Dare</button></div>${mine(k)}`;
+   $('gt').onclick=()=>{$('gc').innerHTML=card('Truth',next('truth'));buzz(15)};$('gd').onclick=()=>{$('gc').innerHTML=card('Dare',next('dare'));buzz(15)}}
   else if(k==='bottle'){b.innerHTML=`<div class="bottle"><div class="ring" id="ring" role="button" tabindex="0" aria-label="Spin the bottle"><svg id="bot" viewBox="0 0 60 200"><rect x="22" y="2" width="16" height="12" rx="3" fill="var(--ink)"/><path d="M24 14h12v34c0 8 18 20 18 44v92a14 14 0 01-14 14H20A14 14 0 016 184V92c0-24 18-36 18-44z" fill="var(--acc)"/><path d="M14 96c0-14 6-22 12-30v120H20a6 6 0 01-6-6z" fill="#fff" opacity=".3"/></svg></div></div><p class="note">Sit in a circle around the phone. The cap points at the chosen one.</p><button id="bspin">Spin the bottle</button>`;
    $('bot').style.transform=`rotate(${brot}deg)`;
    const sp=()=>{brot+=1080+rnd(1440)+rnd(360);$('bot').style.transform=`rotate(${brot}deg)`;buzz(20);setTimeout(()=>{ding(820,.3);buzz([40,30,80])},calm()?50:3200)};
    $('bspin').onclick=sp;$('ring').onclick=sp;$('ring').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();sp()}}}
-  else{const g=G[k];b.innerHTML=`<div id="gc">${card(g.name,next(k),g.note)}</div><button id="gn">Next card</button>`;$('gn').onclick=()=>{$('gc').innerHTML=card(g.name,next(k),g.note);buzz(15)}}}
+  else{const g=G[k];b.innerHTML=`<div id="gc">${card(g.name,next(k),g.note)}</div><button id="gn">Next card</button>${mine(k)}`;$('gn').onclick=()=>{$('gc').innerHTML=card(g.name,next(k),g.note);buzz(15)}}}
  $('glist').addEventListener('click',e=>{const b=e.target.closest('button');if(b)game(b.dataset.g)});
  game(G[S.game]?S.game:'tod');
 
  show(S.tab);
- window.claude?.hot?.snapshot?.(()=>({tab:S.tab,mode:S.mode,n:S.n,names:list(),rem:$('wrem').checked,h:S.h,t:S.t,game:S.game}));
+ window.claude?.hot?.snapshot?.(()=>({tab:S.tab,mode:S.mode,n:S.n,names:list(),rem:$('wrem').checked,h:S.h,t:S.t,game:S.game,spicy:S.spicy,custom:S.custom}));
 }
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 }

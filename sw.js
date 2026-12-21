@@ -1,5 +1,5 @@
 // Bump VERSION on every release (keep it in sync with the footer in index.html).
-const VERSION = 'pp-v1.0.1';
+const VERSION = 'pp-v1.1.0';
 const FILES = ['./', './index.html', './manifest.webmanifest',
   './icons/icon-180.png', './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png'];
 
